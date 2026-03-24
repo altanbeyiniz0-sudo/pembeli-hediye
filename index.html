@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>CodePen HTML</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Pembe Kozmik Girdap</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; background: #050005; /* Derin mor-siyah */
+            touch-action: none; font-family: 'Cinzel', serif;
+        }
+        canvas { position: absolute; top: 0; left: 0; filter: blur(0.5px) contrast(1.1); }
+        
+        #ui {
+            position: absolute; bottom: 10%; width: 100%; text-align: center;
+            z-index: 10; pointer-events: none;
+        }
+        .msg {
+            font-size: clamp(1rem, 5vw, 2rem); color: #ff80bf;
+            text-shadow: 0 0 20px #ff0080, 0 0 40px #ff0080;
+            opacity: 0.8; font-style: italic;
+        }
+        /* Özel İmleç */
+        #cursor {
+            position: fixed; width: 30px; height: 30px;
+            border: 2px solid #ffb3d9; border-radius: 50%;
+            pointer-events: none; z-index: 100; transform: translate(-50%, -50%);
+            box-shadow: 0 0 15px #ff0080; display: none;
+        }
+        @media (pointer: fine) { #cursor { display: block; } }
+    </style>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div id="cursor"></div>
+    <div id="ui"><div id="text" class="msg"></div></div>
+    <canvas id="canvas"></canvas>
+
+<script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const cursor = document.getElementById('cursor');
+    const textTarget = document.getElementById('text');
+
+    let w, h, particles = [];
+    let mouse = { x: -1000, y: -1000, active: false };
+    let frame = 0;
+
+    const quotes = ["Sonsuz Pembe Enerji", "Ruhunun Parıltısı", "Dokunuşunla Şekillenen Aşk", "Kalbimin Tek Ritmi"];
+
+    function resize() {
+        w = canvas.width = window.innerWidth;
+                h = canvas.height = window.innerHeight;
+    }
+
+    // Parçacık Sistemi (Enerji Lifleri)
+    class Particle {
+        constructor() {
+            this.init();
+        }
+        init() {
+            this.angle = Math.random() * Math.PI * 2;
+            this.radius = Math.random() * 5 + 2;
+            this.life = Math.random() * 0.5 + 0.5;
+            this.speed = Math.random() * 0.02 + 0.01;
+            this.dist = Math.random() * 100 + 50;
+            this.color = `hsl(${330 + Math.random() * 30}, 100%, 75%)`;
+        }
+        update() {
+            this.angle += this.speed;
+            this.life -= 0.005;
+            if (this.life <= 0) this.init();
+
+            // Kalp Matematiği (Parametrik)
+            const t = this.angle;
+            const size = (Math.min(w, h) / 30) * (1 + Math.sin(frame * 2) * 0.05);
+            const heartX = 16 * Math.pow(Math.sin(t), 3);
+            const heartY = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+
+            // Fare Etkisi
+            const targetX = w/2 + heartX * size;
+            const targetY = h/2.2 - heartY * size;
+            
+            const dx = mouse.x - targetX;
+            const dy = mouse.y - targetY;
+            const d = Math.sqrt(dx*dx + dy*dy);
+            const force = d < 150 ? (150 - d) / 150 : 0;
+
+            this.x = targetX + Math.cos(this.angle * 10) * (this.dist * force);
+            this.y = targetY + Math.sin(this.angle * 10) * (this.dist * force);
+        }
+        draw() {
+            ctx.fillStyle = this.color;
+            ctx.globalAlpha = this.life;
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, this.radius * this.life, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Neon Işıma Çizgileri
+            if (Math.random() > 0.98) {
+                ctx.strokeStyle = this.color;
+                ctx.lineWidth = 0.5;
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(w/2, h/2.2);
+                ctx.stroke();
+            }
+        }
+    }
+
+    function setup() {
+        resize();
+        particles = Array.from({length: 400}, () => new Particle());
+        loop();
+        typeWriter();
+    }
+
+    function loop() {
+        // Yumuşak temizleme (Kuyruk efekti için)
+        ctx.fillStyle = 'rgba(5, 0, 5, 0.15)';
+        ctx.fillRect(0, 0, w, h);
+        frame += 0.02;
+
+        particles.forEach(p => {
+            p.update();
+            p.draw();
+        });
+
+        requestAnimationFrame(loop);
+    }
+
+    // Inputlar
+    const handleInput = (x, y) => {
+        mouse.x = x; mouse.y = y;
+        if(cursor) { cursor.style.left = x + 'px'; cursor.style.top = y + 'px'; }
+    };
+    window.addEventListener('mousemove', e => handleInput(e.clientX, e.clientY));
+    window.addEventListener('touchmove', e => handleInput(e.touches[0].clientX, e.touches[0].clientY), {passive: false});
+
+    // Yazı Efekti
+    let qIdx = 0, charIdx = 0;
+    function typeWriter() {
+        if (charIdx < quotes[qIdx].length) {
+            textTarget.innerHTML += quotes[qIdx][charIdx++];
+            setTimeout(typeWriter, 100);
+        } else {
+            setTimeout(() => {
+                textTarget.innerHTML = "";
+                charIdx = 0;
+                qIdx = (qIdx + 1) % quotes.length;
+                typeWriter();
+            }, 3000);
+        }
+    }
+
+    window.addEventListener('resize', resize);
+    setup();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
